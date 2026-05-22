@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- 1. Tạo Nhóm (Category) trên giao diện Cài đặt User -->
+        <record id="module_category_hotel_management" model="ir.module.category">
+            <field name="name">Khách sạn</field>
+            <field name="sequence">10</field>
+        </record>
+
+        <!-- 2. Định nghĩa quyền Lễ tân -->
+        <record id="group_hotel_receptionist" model="res.groups">
+            <field name="name">Lễ tân</field>
+            <field name="category_id" ref="module_category_hotel_management"/>
+        </record>
+
+        <!-- 3. Định nghĩa quyền Quản lý (Kế thừa lại mọi quyền của Lễ tân) -->
+        <record id="group_hotel_manager" model="res.groups">
+            <field name="name">Quản lý</field>
+            <field name="category_id" ref="module_category_hotel_management"/>
+            <field name="implied_ids" eval="[(4, ref('group_hotel_receptionist'))]"/>
+            <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        </record>
+    </data>
+</odoo>

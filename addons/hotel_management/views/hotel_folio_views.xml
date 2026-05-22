@@ -1,0 +1,191 @@
+<odoo>
+    <record id="view_order_form_hotel_inherit" model="ir.ui.view">
+        <field name="name">sale.order.form.hotel.inherit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <!-- Thêm is_folio vào để view nhận diện được giá trị -->
+                <field name="is_folio" invisible="1"/>
+                <field name="loyalty_tier_id" attrs="{'invisible': ['|', ('is_folio', '=', False), ('loyalty_tier_id', '=', False)]}"/>
+                <field name="room_id" options="{'no_create': True}" attrs="{'invisible': [('is_folio', '=', False)]}"/>
+                <field name="checkin_date" attrs="{'invisible': [('is_folio', '=', False)]}"/>
+                <field name="checkout_date" attrs="{'invisible': [('is_folio', '=', False)]}"/>
+                <field name="payment_timing" attrs="{'invisible': [('is_folio', '=', False)]}"/>
+                <field name="deposit_amount" attrs="{'invisible': ['|', ('is_folio', '=', False), ('payment_timing', '!=', 'postpaid')]}"/>
+                <field name="deposit_paid" attrs="{'invisible': ['|', ('is_folio', '=', False), ('payment_timing', '!=', 'postpaid')]}"/>
+                <field name="checked_in" invisible="1"/>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_checkin" type="object" string="Check In" class="btn-primary" attrs="{'invisible': [('is_folio', '=', False), ('state', '!=', 'sale'), ('checked_in', '=', True)]}"/>
+                <button name="action_checkout" type="object" string="Check Out" class="btn-secondary" confirm="Bạn có chắc chắn muốn Check-out? Hãy đảm bảo đã điều chỉnh ngày đi thực tế, thu tiền và xuất hóa đơn đầy đủ." attrs="{'invisible': [('is_folio', '=', False), ('state', '!=', 'sale'), ('checked_in', '=', False)]}"/>
+                <button name="action_add_service" type="object" string="Thêm Dịch vụ" class="btn-info" attrs="{'invisible': [('is_folio', '=', False)]}"/>
+                <button name="action_apply_loyalty_discount" type="object" string="Áp dụng chiết khấu Membership" class="btn-secondary" attrs="{'invisible': ['|', ('is_folio', '=', False), ('loyalty_discount_amount', '&lt;=', 0)]}"/>
+            </xpath>
+            <!-- Ẩn các trường không cần thiết từ form sale.order gốc -->
+            <xpath expr="//field[@name='payment_term_id']" position="attributes">
+                <attribute name="attrs">{'invisible': [('is_folio', '=', True)]}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='validity_date']" position="attributes">
+                <attribute name="attrs">{'invisible': [('is_folio', '=', True)]}</attribute>
+            </xpath>
+            <!-- Thêm tab dịch vụ và loyalty trước order_line -->
+            <xpath expr="//notebook" position="before">
+                <group attrs="{'invisible': [('is_folio', '=', False)]}">
+                    <group>
+                        <field name="loyalty_points_earned" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="loyalty_discount_amount" readonly="1"/>
+                    </group>
+                </group>
+            </xpath>
+            <xpath expr="//notebook/page[.//field[@name='order_line']]" position="before">
+                <page string="Dịch vụ Thêm" attrs="{'invisible': [('is_folio', '=', False)]}">
+                    <field name="folio_service_ids" nolabel="1">
+                        <tree editable="bottom">
+                            <field name="service_id"/>
+                            <field name="quantity"/>
+                            <field name="price_unit"/>
+                            <field name="is_per_night" readonly="1"/>
+                            <field name="price_total" readonly="1"/>
+                        </tree>
+                    </field>
+                    <group class="oe_subtotal_footer">
+                        <field name="service_amount" string="Tổng dịch vụ" readonly="1" class="oe_subtotal_footer_separator" widget="monetary"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_hotel_folio_calendar" model="ir.ui.view">
+        <field name="name">hotel.folio.calendar</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <calendar string="Lịch đặt phòng" date_start="checkin_date" date_stop="checkout_date" color="room_id" mode="month">
+                <field name="calendar_name"/>
+                <field name="partner_id"/>
+                <field name="room_id"/>
+                <field name="checkin_date"/>
+                <field name="checkout_date"/>
+                <field name="checked_in"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_hotel_folio_tree" model="ir.ui.view">
+        <field name="name">hotel.folio.tree</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <tree string="Danh sách đặt phòng" decoration-info="state == 'draft'" decoration-success="checked_in == True" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="loyalty_tier_id" optional="show"/>
+                <field name="room_id"/>
+                <field name="checkin_date"/>
+                <field name="checkout_date"/>
+                <field name="checked_in"/>
+                <field name="state"/>
+                <field name="amount_total" string="Tổng tiền" sum="Tổng"/>
+                <field name="hotel_revenue" string="Đã thu (Doanh thu)" sum="Tổng đã thu" decoration-success="hotel_revenue &gt;= amount_total"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Search view for Folio to support reporting -->
+    <record id="view_hotel_folio_search" model="ir.ui.view">
+        <field name="name">hotel.folio.search</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm đặt phòng">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="room_id"/>
+                <separator/>
+                <filter string="Đã nhận phòng" name="checked_in" domain="[('checked_in', '=', True)]"/>
+                <filter string="Chưa nhận phòng" name="not_checked_in" domain="[('checked_in', '=', False)]"/>
+                <filter string="Đã có doanh thu" name="has_revenue" domain="[('hotel_revenue', '&gt;', 0)]"/>
+                <separator/>
+                <filter string="Ngày nhận phòng" name="checkin_date" date="checkin_date"/>
+                <filter string="Ngày trả phòng" name="checkout_date" date="checkout_date"/>
+                <group expand="0" string="Nhóm theo...">
+                    <filter string="Khách hàng" name="group_by_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Phòng" name="group_by_room" context="{'group_by': 'room_id'}"/>
+                    <filter string="Ngày nhận phòng" name="group_by_checkin_day" context="{'group_by': 'checkin_date:day'}"/>
+                    <filter string="Tháng nhận phòng" name="group_by_checkin_month" context="{'group_by': 'checkin_date:month'}"/>
+                    <filter string="Năm nhận phòng" name="group_by_checkin_year" context="{'group_by': 'checkin_date:year'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_hotel_folio_pivot" model="ir.ui.view">
+        <field name="name">hotel.folio.pivot</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Báo cáo Doanh thu Khách sạn" sample="1">
+                <field name="checkin_date" type="row" interval="month"/>
+                <field name="room_id" type="row"/>
+                <field name="hotel_revenue" type="measure"/>
+                <field name="amount_total" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_hotel_folio_graph" model="ir.ui.view">
+        <field name="name">hotel.folio.graph</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <graph string="Báo cáo Doanh thu Khách sạn" type="bar" sample="1">
+                <field name="checkin_date" interval="month"/>
+                <field name="hotel_revenue" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_hotel_folio" model="ir.actions.act_window">
+        <field name="name">Lễ tân (Folio)</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree,form,calendar</field>
+        <field name="domain">[('is_folio', '=', True), ('state', '!=', 'cancel')]</field>
+        <field name="context">{'default_is_folio': True}</field>
+        <field name="search_view_id" ref="view_hotel_folio_search"/>
+    </record>
+
+    <record id="action_hotel_revenue_report" model="ir.actions.act_window">
+        <field name="name">Báo cáo Doanh thu</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">pivot,graph,tree,form</field>
+        <field name="domain">[('is_folio', '=', True), ('state', 'in', ['sale', 'done'])]</field>
+        <field name="context">{'search_default_has_revenue': 1, 'search_default_group_by_checkin_month': 1}</field>
+        <field name="search_view_id" ref="view_hotel_folio_search"/>
+    </record>
+
+    <record id="action_hotel_folio_calendar" model="ir.actions.act_window">
+        <field name="name">Lịch đặt phòng</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">calendar</field>
+        <field name="domain">[('is_folio', '=', True), ('state', 'in', ['sale', 'done'])]</field>
+        <field name="context">{'default_is_folio': True}</field>
+    </record>
+
+    <menuitem id="menu_hotel_folio"
+              name="Lễ tân"
+              parent="menu_hotel_root"
+              action="action_hotel_folio"
+              sequence="10"/>
+
+    <menuitem id="menu_hotel_folio_calendar"
+              name="Lịch đặt phòng"
+              parent="menu_hotel_root"
+              action="action_hotel_folio_calendar"
+              sequence="15"/>
+
+    <menuitem id="menu_hotel_revenue_report"
+              name="Báo cáo Doanh thu"
+              parent="menu_hotel_root"
+              action="action_hotel_revenue_report"
+              sequence="20"/>
+</odoo>

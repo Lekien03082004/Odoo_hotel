@@ -1,0 +1,112 @@
+<odoo>
+    <!-- 1. Search View: Định nghĩa bộ lọc -->
+    <record id="view_hotel_room_search" model="ir.ui.view">
+        <field name="name">hotel.room.search</field>
+        <field name="model">hotel.room</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter string="Phòng Trống" name="available_rooms" domain="[('status', '=', 'available')]"/>
+                <filter string="Đã đặt trước" name="reserved_rooms" domain="[('status', '=', 'reserved')]"/>
+                <filter string="Cần Dọn Dẹp" name="dirty_rooms" domain="[('status', '=', 'dirty')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Tầng" name="floor" context="{'group_by': 'floor'}"/>
+                    <filter string="Loại phòng" name="room_type" context="{'group_by': 'room_type_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- 2. Kanban View: Sơ đồ Dashboard -->
+    <record id="view_hotel_room_kanban" model="ir.ui.view">
+        <field name="name">hotel.room.kanban</field>
+        <field name="model">hotel.room</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="status" class="o_kanban_small_column" quick_create="false">
+                <field name="status"/>
+                <field name="color"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div t-attf-class="oe_kanban_color_#{kanban_getcolor(record.color.raw_value)} oe_kanban_global_click">
+                            <div class="oe_kanban_details">
+                                <strong class="o_kanban_record_title">
+                                    Phòng: <field name="name"/>
+                                </strong>
+                                <div>
+                                    <span>Loại: </span><field name="room_type_id"/>
+                                </div>
+                                <div>
+                                    <span>Giá: </span><field name="price_per_night"/>
+                                </div>
+                                <div class="o_kanban_record_bottom">
+                                    <div class="oe_kanban_bottom_right">
+                                        <field name="status" widget="label_selection"
+                                               options="{'classes': {'available': 'success', 'occupied': 'danger', 'dirty': 'warning'}}"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- 3. Tree View: Danh sách chi tiết -->
+    <record id="view_hotel_room_tree" model="ir.ui.view">
+        <field name="name">hotel.room.tree</field>
+        <field name="model">hotel.room</field>
+        <field name="arch" type="xml">
+            <tree decoration-info="status == 'available'" decoration-danger="status == 'occupied'">
+                <field name="name"/>
+                <field name="room_type_id"/>
+                <field name="floor"/>
+                <field name="price_per_night"/>
+                <field name="status"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_hotel_room_form" model="ir.ui.view">
+        <field name="name">hotel.room.form</field>
+        <field name="model">hotel.room</field>
+        <field name="arch" type="xml">
+            <form string="Phòng khách sạn">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="room_type_id"/>
+                        <field name="floor"/>
+                    </group>
+                    <group>
+                        <field name="price_per_night"/>
+                        <field name="status" widget="statusbar"/>
+                    </group>
+                    <group>
+                        <field name="current_folio_id" readonly="1"/>
+                        <button name="action_checkin_from_room" type="object" string="Check In" class="btn-primary" attrs="{'invisible': [('status', '!=', 'reserved')]}"/>
+                        <button name="action_checkout_from_room" type="object" string="Check Out" class="btn-secondary" attrs="{'invisible': [('status', '!=', 'occupied')]}"/>
+                        <button name="action_room_ready" type="object" string="Đã dọn xong" class="btn-success" attrs="{'invisible': [('status', '!=', 'dirty')]}"/>
+                        <button name="action_room_maintenance" type="object" string="Bảo trì" class="btn-warning" attrs="{'invisible': [('status', '!=', 'dirty')]}"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- 4. Action: Điều hướng -->
+    <record id="action_hotel_room" model="ir.actions.act_window">
+        <field name="name">Sơ đồ phòng</field>
+        <field name="res_model">hotel.room</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có phòng nào được tạo. Hãy thêm phòng mới để bắt đầu quản lý!
+            </p>
+        </field>
+    </record>
+
+    <!-- 5. Menu -->
+    <menuitem id="menu_hotel_root" name="Khách sạn" sequence="10"/>
+    <menuitem id="menu_hotel_room" name="Phòng" parent="menu_hotel_root" action="action_hotel_room"/>
+</odoo>

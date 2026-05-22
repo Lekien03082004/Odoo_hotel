@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Hotel Service Views -->
+
+        <!-- Tree View -->
+        <record id="hotel_service_tree_view" model="ir.ui.view">
+            <field name="name">hotel.service.tree</field>
+            <field name="model">hotel.service</field>
+            <field name="arch" type="xml">
+                <tree>
+                    <field name="name"/>
+                    <field name="code"/>
+                    <field name="service_category"/>
+                    <field name="price"/>
+                    <field name="is_per_night"/>
+                    <field name="usage_count"/>
+                </tree>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="hotel_service_form_view" model="ir.ui.view">
+            <field name="name">hotel.service.form</field>
+            <field name="model">hotel.service</field>
+            <field name="arch" type="xml">
+                <form>
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="name"/>
+                                <field name="code"/>
+                                <field name="service_category"/>
+                                <field name="is_per_night"/>
+                            </group>
+                            <group>
+                                <field name="product_id"/>
+                                <field name="price"/>
+                                <field name="active"/>
+                                <field name="usage_count" readonly="1"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Mô tả">
+                                <field name="description" nolabel="1"/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Search View -->
+        <record id="hotel_service_search_view" model="ir.ui.view">
+            <field name="name">hotel.service.search</field>
+            <field name="model">hotel.service</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="name" string="Tên dịch vụ"/>
+                    <field name="code"/>
+                    <field name="service_category"/>
+                    <separator/>
+                    <filter name="food_beverage" string="Thực phẩm &amp; Đồ uống" domain="[('service_category', '=', 'food_beverage')]"/>
+                    <filter name="wellness" string="Spa &amp; Wellness" domain="[('service_category', '=', 'wellness')]"/>
+                    <filter name="recreation" string="Giải trí" domain="[('service_category', '=', 'recreation')]"/>
+                    <filter name="facility" string="Tiện ích" domain="[('service_category', '=', 'facility')]"/>
+                    <filter name="transport" string="Vận chuyển" domain="[('service_category', '=', 'transport')]"/>
+                    <separator/>
+                    <filter name="active" string="Hoạt động" domain="[('active', '=', True)]"/>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="hotel_service_action" model="ir.actions.act_window">
+            <field name="name">Dịch vụ Khách sạn</field>
+            <field name="res_model">hotel.service</field>
+            <field name="view_mode">tree,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Chưa có dịch vụ nào. Hãy tạo dịch vụ đầu tiên!</p>
+            </field>
+        </record>
+
+        <!-- Menu Item -->
+        <menuitem
+            id="hotel_service_menu"
+            name="Dịch vụ Khách sạn"
+            action="hotel_service_action"
+            parent="menu_hotel_root"
+            sequence="20"/>
+
+
+        <!-- Hotel Folio Service Views (for inline editing) -->
+
+        <!-- Form View for Folio Services -->
+        <record id="hotel_folio_service_form_view" model="ir.ui.view">
+            <field name="name">hotel.folio.service.form</field>
+            <field name="model">hotel.folio.service</field>
+            <field name="arch" type="xml">
+                <form>
+                    <group>
+                        <group>
+                            <field name="folio_id" readonly="1"/>
+                            <field name="service_id"/>
+                            <field name="quantity"/>
+                        </group>
+                        <group>
+                            <field name="price_unit"/>
+                            <field name="is_per_night" readonly="1"/>
+                            <field name="price_total" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="notes" nolabel="1" placeholder="Ghi chú về dịch vụ..."/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Tree View for Folio Services (inline) -->
+        <record id="hotel_folio_service_tree_view" model="ir.ui.view">
+            <field name="name">hotel.folio.service.tree</field>
+            <field name="model">hotel.folio.service</field>
+            <field name="arch" type="xml">
+                <tree editable="bottom">
+                    <field name="service_id"/>
+                    <field name="quantity"/>
+                    <field name="price_unit"/>
+                    <field name="is_per_night"/>
+                    <field name="price_total" readonly="1"/>
+                    <field name="added_by" readonly="1"/>
+                </tree>
+            </field>
+        </record>
+
+    </data>
+</odoo>

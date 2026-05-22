@@ -1,0 +1,48 @@
+<odoo>
+    <!-- Views cho Hotel Room Type -->
+    <record id="view_hotel_room_type_tree" model="ir.ui.view">
+        <field name="name">hotel.room.type.tree</field>
+        <field name="model">hotel.room.type</field>
+        <field name="arch" type="xml">
+            <tree string="Loại phòng">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="price_per_night"/>
+                <field name="description"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_hotel_room_type_form" model="ir.ui.view">
+        <field name="name">hotel.room.type.form</field>
+        <field name="model">hotel.room.type</field>
+        <field name="arch" type="xml">
+            <form string="Loại phòng">
+                <sheet>
+                    <widget name="web_ribbon" title="Đã lưu trữ" bg_color="bg-danger" attrs="{'invisible': [('active', '=', True)]}"/>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                        <field name="price_per_night"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hotel_room_type" model="ir.actions.act_window">
+        <field name="name">Loại phòng</field>
+        <field name="res_model">hotel.room.type</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <menuitem id="menu_hotel_room_type"
+              name="Loại phòng"
+              parent="menu_hotel_root"
+              action="action_hotel_room_type"
+              sequence="5"/>
+</odoo>

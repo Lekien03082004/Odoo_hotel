@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Default Hotel Services -->
+
+        <!-- Minibar -->
+        <record id="hotel_service_minibar" model="hotel.service">
+            <field name="name">Minibar</field>
+            <field name="code">MINIBAR</field>
+            <field name="service_category">food_beverage</field>
+            <field name="description">Các đồ uống và thực phẩm nhẹ từ minibar trong phòng</field>
+            <field name="is_per_night">False</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Spa Service -->
+        <record id="hotel_service_spa" model="hotel.service">
+            <field name="name">Spa &amp; Massage</field>
+            <field name="code">SPA</field>
+            <field name="service_category">wellness</field>
+            <field name="description">Dịch vụ xoa bóp và spa thư giãn</field>
+            <field name="is_per_night">False</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Gym Access -->
+        <record id="hotel_service_gym" model="hotel.service">
+            <field name="name">Truy cập Phòng Gym</field>
+            <field name="code">GYM</field>
+            <field name="service_category">recreation</field>
+            <field name="description">Quyền truy cập phòng gym tập thể dục</field>
+            <field name="is_per_night">True</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Laundry Service -->
+        <record id="hotel_service_laundry" model="hotel.service">
+            <field name="name">Giặt &amp; Ủi</field>
+            <field name="code">LAUNDRY</field>
+            <field name="service_category">cleaning</field>
+            <field name="description">Dịch vụ giặt ủi quần áo</field>
+            <field name="is_per_night">False</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Airport Transfer -->
+        <record id="hotel_service_transfer" model="hotel.service">
+            <field name="name">Dịch vụ Đưa đón Sân bay</field>
+            <field name="code">TRANSFER</field>
+            <field name="service_category">transport</field>
+            <field name="description">Dịch vụ đưa đón khách từ/đến sân bay</field>
+            <field name="is_per_night">False</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- WiFi Extra -->
+        <record id="hotel_service_wifi" model="hotel.service">
+            <field name="name">WiFi Cao cấp</field>
+            <field name="code">WIFI_PREMIUM</field>
+            <field name="service_category">facility</field>
+            <field name="description">WiFi tốc độ cao không giới hạn</field>
+            <field name="is_per_night">True</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Breakfast -->
+        <record id="hotel_service_breakfast" model="hotel.service">
+            <field name="name">Bữa Sáng Buffet</field>
+            <field name="code">BREAKFAST</field>
+            <field name="service_category">food_beverage</field>
+            <field name="description">Bữa sáng buffet hàng ngày</field>
+            <field name="is_per_night">True</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Parking -->
+        <record id="hotel_service_parking" model="hotel.service">
+            <field name="name">Bãi Đỗ xe</field>
+            <field name="code">PARKING</field>
+            <field name="service_category">facility</field>
+            <field name="description">Bãi đỗ xe an toàn</field>
+            <field name="is_per_night">True</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Babysitting -->
+        <record id="hotel_service_babysitting" model="hotel.service">
+            <field name="name">Dịch vụ Chăm sóc Trẻ em</field>
+            <field name="code">BABYSITTING</field>
+            <field name="service_category">facility</field>
+            <field name="description">Dịch vụ trông trẻ chuyên nghiệp</field>
+            <field name="is_per_night">False</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Room Service -->
+        <record id="hotel_service_room_service" model="hotel.service">
+            <field name="name">Room Service (Ăn uống)</field>
+            <field name="code">ROOM_SERVICE</field>
+            <field name="service_category">food_beverage</field>
+            <field name="description">Dịch vụ ăn uống phục vụ trong phòng</field>
+            <field name="is_per_night">False</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Damage / Surcharge -->
+        <record id="hotel_service_damage" model="hotel.service">
+            <field name="name">Phụ thu / Đền bù hư hại</field>
+            <field name="code">DAMAGE</field>
+            <field name="service_category">other</field>
+            <field name="description">Chi phí đền bù do khách làm hư hại tài sản hoặc vi phạm quy định</field>
+            <field name="is_per_night">False</field>
+            <field name="active">True</field>
+        </record>
+
+    </data>
+</odoo>
