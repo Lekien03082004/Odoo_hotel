@@ -1,5 +1,4 @@
-<odoo>
-    <record id="view_partner_form_hotel_inherit" model="ir.ui.view">
+<odoo/>
         <field name="name">res.partner.form.hotel.inherit</field>
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_form"/>
@@ -11,17 +10,8 @@
                             <field name="hotel_role"/>
                             <field name="partner_type"/>
                         </group>
-                        <group string="Chương trình Loyalty">
-                            <field name="loyalty_id"/>
-                            <field name="loyalty_tier_id"/>
-                            <field name="loyalty_points"/>
-                            <field name="total_stays"/>
-                            <field name="total_spent"/>
-                        </group>
                     </group>
                     <field name="hotel_notes" placeholder="Ghi chú sở thích, dị ứng của khách..."/>
-                    <separator string="Lịch sử Đặt phòng"/>
-                    <field name="booking_history_ids" readonly="1"/>
                 </page>
             </xpath>
         </field>

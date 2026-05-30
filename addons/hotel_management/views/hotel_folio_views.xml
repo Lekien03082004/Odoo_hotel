@@ -7,7 +7,6 @@
             <xpath expr="//field[@name='partner_id']" position="after">
                 <!-- Thêm is_folio vào để view nhận diện được giá trị -->
                 <field name="is_folio" invisible="1"/>
-                <field name="loyalty_tier_id" attrs="{'invisible': ['|', ('is_folio', '=', False), ('loyalty_tier_id', '=', False)]}"/>
                 <field name="room_id" options="{'no_create': True}" attrs="{'invisible': [('is_folio', '=', False)]}"/>
                 <field name="checkin_date" attrs="{'invisible': [('is_folio', '=', False)]}"/>
                 <field name="checkout_date" attrs="{'invisible': [('is_folio', '=', False)]}"/>
@@ -19,8 +18,7 @@
             <xpath expr="//header" position="inside">
                 <button name="action_checkin" type="object" string="Check In" class="btn-primary" attrs="{'invisible': [('is_folio', '=', False), ('state', '!=', 'sale'), ('checked_in', '=', True)]}"/>
                 <button name="action_checkout" type="object" string="Check Out" class="btn-secondary" confirm="Bạn có chắc chắn muốn Check-out? Hãy đảm bảo đã điều chỉnh ngày đi thực tế, thu tiền và xuất hóa đơn đầy đủ." attrs="{'invisible': [('is_folio', '=', False), ('state', '!=', 'sale'), ('checked_in', '=', False)]}"/>
-                <button name="action_add_service" type="object" string="Thêm Dịch vụ" class="btn-info" attrs="{'invisible': [('is_folio', '=', False)]}"/>
-                <button name="action_apply_loyalty_discount" type="object" string="Áp dụng chiết khấu Membership" class="btn-secondary" attrs="{'invisible': ['|', ('is_folio', '=', False), ('loyalty_discount_amount', '&lt;=', 0)]}"/>
+                <button name="action_apply_deposit_deduction" type="object" string="Trừ tiền cọc" class="btn-warning" attrs="{'invisible': ['|', '|', ('is_folio', '=', False), ('deposit_paid', '=', False), ('deposit_amount', '&lt;=', 0)]}"/>
             </xpath>
             <!-- Ẩn các trường không cần thiết từ form sale.order gốc -->
             <xpath expr="//field[@name='payment_term_id']" position="attributes">
@@ -28,33 +26,6 @@
             </xpath>
             <xpath expr="//field[@name='validity_date']" position="attributes">
                 <attribute name="attrs">{'invisible': [('is_folio', '=', True)]}</attribute>
-            </xpath>
-            <!-- Thêm tab dịch vụ và loyalty trước order_line -->
-            <xpath expr="//notebook" position="before">
-                <group attrs="{'invisible': [('is_folio', '=', False)]}">
-                    <group>
-                        <field name="loyalty_points_earned" readonly="1"/>
-                    </group>
-                    <group>
-                        <field name="loyalty_discount_amount" readonly="1"/>
-                    </group>
-                </group>
-            </xpath>
-            <xpath expr="//notebook/page[.//field[@name='order_line']]" position="before">
-                <page string="Dịch vụ Thêm" attrs="{'invisible': [('is_folio', '=', False)]}">
-                    <field name="folio_service_ids" nolabel="1">
-                        <tree editable="bottom">
-                            <field name="service_id"/>
-                            <field name="quantity"/>
-                            <field name="price_unit"/>
-                            <field name="is_per_night" readonly="1"/>
-                            <field name="price_total" readonly="1"/>
-                        </tree>
-                    </field>
-                    <group class="oe_subtotal_footer">
-                        <field name="service_amount" string="Tổng dịch vụ" readonly="1" class="oe_subtotal_footer_separator" widget="monetary"/>
-                    </group>
-                </page>
             </xpath>
         </field>
     </record>
@@ -79,10 +50,9 @@
         <field name="name">hotel.folio.tree</field>
         <field name="model">sale.order</field>
         <field name="arch" type="xml">
-            <tree string="Danh sách đặt phòng" decoration-info="state == 'draft'" decoration-success="checked_in == True" decoration-muted="state == 'cancel'">
+                <tree string="Danh sách đặt phòng" decoration-info="state == 'draft'" decoration-success="checked_in == True" decoration-muted="state == 'cancel'">
                 <field name="name"/>
                 <field name="partner_id"/>
-                <field name="loyalty_tier_id" optional="show"/>
                 <field name="room_id"/>
                 <field name="checkin_date"/>
                 <field name="checkout_date"/>

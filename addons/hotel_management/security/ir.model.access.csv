@@ -2,16 +2,6 @@ id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_hotel_room_receptionist,hotel.room.receptionist,model_hotel_room,hotel_management.group_hotel_receptionist,1,1,0,0
 access_hotel_room_type_receptionist,hotel.room.type.receptionist,model_hotel_room_type,hotel_management.group_hotel_receptionist,1,0,0,0
 access_hotel_service_receptionist,hotel.service.receptionist,model_hotel_service,hotel_management.group_hotel_receptionist,1,0,0,0
-access_hotel_folio_service_receptionist,hotel.folio.service.receptionist,model_hotel_folio_service,hotel_management.group_hotel_receptionist,1,1,1,0
-access_hotel_loyalty_receptionist,hotel.loyalty.receptionist,model_hotel_loyalty,hotel_management.group_hotel_receptionist,1,0,0,0
-access_hotel_loyalty_tier_receptionist,hotel.loyalty.tier.receptionist,model_hotel_loyalty_tier,hotel_management.group_hotel_receptionist,1,0,0,0
-access_hotel_loyalty_point_receptionist,hotel.loyalty.point.receptionist,model_hotel_loyalty_point,hotel_management.group_hotel_receptionist,1,1,1,0
-access_partner_booking_history_receptionist,res.partner.booking.history.receptionist,model_res_partner_booking_history,hotel_management.group_hotel_receptionist,1,0,0,0
 access_hotel_room_manager,hotel.room.manager,model_hotel_room,hotel_management.group_hotel_manager,1,1,1,1
 access_hotel_room_type_manager,hotel.room.type.manager,model_hotel_room_type,hotel_management.group_hotel_manager,1,1,1,1
 access_hotel_service_manager,hotel.service.manager,model_hotel_service,hotel_management.group_hotel_manager,1,1,1,1
-access_hotel_folio_service_manager,hotel.folio.service.manager,model_hotel_folio_service,hotel_management.group_hotel_manager,1,1,1,1
-access_hotel_loyalty_manager,hotel.loyalty.manager,model_hotel_loyalty,hotel_management.group_hotel_manager,1,1,1,1
-access_hotel_loyalty_tier_manager,hotel.loyalty.tier.manager,model_hotel_loyalty_tier,hotel_management.group_hotel_manager,1,1,1,1
-access_hotel_loyalty_point_manager,hotel.loyalty.point.manager,model_hotel_loyalty_point,hotel_management.group_hotel_manager,1,1,1,1
-access_partner_booking_history_manager,res.partner.booking.history.manager,model_res_partner_booking_history,hotel_management.group_hotel_manager,1,1,1,1

@@ -89,47 +89,5 @@
             parent="menu_hotel_root"
             sequence="20"/>
 
-
-        <!-- Hotel Folio Service Views (for inline editing) -->
-
-        <!-- Form View for Folio Services -->
-        <record id="hotel_folio_service_form_view" model="ir.ui.view">
-            <field name="name">hotel.folio.service.form</field>
-            <field name="model">hotel.folio.service</field>
-            <field name="arch" type="xml">
-                <form>
-                    <group>
-                        <group>
-                            <field name="folio_id" readonly="1"/>
-                            <field name="service_id"/>
-                            <field name="quantity"/>
-                        </group>
-                        <group>
-                            <field name="price_unit"/>
-                            <field name="is_per_night" readonly="1"/>
-                            <field name="price_total" readonly="1"/>
-                        </group>
-                    </group>
-                    <field name="notes" nolabel="1" placeholder="Ghi chú về dịch vụ..."/>
-                </form>
-            </field>
-        </record>
-
-        <!-- Tree View for Folio Services (inline) -->
-        <record id="hotel_folio_service_tree_view" model="ir.ui.view">
-            <field name="name">hotel.folio.service.tree</field>
-            <field name="model">hotel.folio.service</field>
-            <field name="arch" type="xml">
-                <tree editable="bottom">
-                    <field name="service_id"/>
-                    <field name="quantity"/>
-                    <field name="price_unit"/>
-                    <field name="is_per_night"/>
-                    <field name="price_total" readonly="1"/>
-                    <field name="added_by" readonly="1"/>
-                </tree>
-            </field>
-        </record>
-
     </data>
 </odoo>

@@ -6,6 +6,19 @@ class SaleOrderLine(models.Model):
     _inherit = 'sale.order.line'
 
     is_room_charge = fields.Boolean(string="Là tiền phòng", default=False, copy=False)
+    service_id = fields.Many2one('hotel.service', string='Dịch vụ', copy=False)
+    is_per_night = fields.Boolean(string='Tính theo đêm', related='service_id.is_per_night', readonly=True)
+
+    @api.onchange('service_id')
+    def _onchange_service_id(self):
+        """Khi chọn dịch vụ, tự động điền sản phẩm và giá"""
+        if self.service_id:
+            product = self.service_id.product_id
+            if product:
+                self.product_id = product
+                self.product_uom = product.uom_id
+                self.price_unit = product.list_price or self.service_id.price
+                self.name = self.service_id.name or product.name
 
 
 class HotelFolio(models.Model):
@@ -13,12 +26,7 @@ class HotelFolio(models.Model):
 
     is_folio = fields.Boolean(string='Là hồ sơ khách sạn', default=True)
 
-    loyalty_tier_id = fields.Many2one(
-        'hotel.loyalty.tier',
-        related='partner_id.loyalty_tier_id',
-        string='Hạng thành viên',
-        readonly=True
-    )
+    # loyalty fields removed
     room_id = fields.Many2one('hotel.room', string='Phòng')
     checkin_date = fields.Datetime(string='Ngày nhận phòng')
     checkout_date = fields.Datetime(string='Ngày trả phòng')
@@ -30,32 +38,9 @@ class HotelFolio(models.Model):
     deposit_paid = fields.Boolean(string='Đã thanh toán cọc', default=False, copy=False)
 
 
-    # Dịch vụ khách sạn
-    folio_service_ids = fields.One2many(
-        'hotel.folio.service',
-        'folio_id',
-        string='Các dịch vụ'
-    )
 
-    # Tổng giá trị dịch vụ
-    service_amount = fields.Float(
-        string='Tổng dịch vụ',
-        compute='_compute_service_amount',
-        store=True
-    )
 
-    # Loyalty points
-    loyalty_points_earned = fields.Float(
-        string='Điểm loyalty nhận được',
-        compute='_compute_loyalty_points_earned',
-        store=False
-    )
-
-    loyalty_discount_amount = fields.Float(
-        string='Chiết khấu loyalty',
-        compute='_compute_loyalty_discount',
-        store=False
-    )
+    # loyalty fields removed
 
     hotel_revenue = fields.Monetary(
         string='Doanh thu thực tế',
@@ -169,28 +154,23 @@ class HotelFolio(models.Model):
                     'is_room_charge': True, # Đánh dấu dòng này là tiền phòng để không bị lẫn với dịch vụ
                 }
 
-                commands = []
-
-                # Cú pháp (2, ID, 0) trong Odoo: Xóa bản ghi (record) có ID tương ứng ra khỏi cơ sở dữ liệu
-                for line in self.order_line.filtered(lambda l: l.is_room_charge):
-                    commands.append((2, line.id, 0)) # Lệnh xóa
-
-                # Cú pháp (0, 0, {values}) trong Odoo: Tạo mới một bản ghi liên kết với các giá trị truyền vào
-                commands.append((0, 0, line_values)) # Lệnh tạo mới
+                room_charge_lines = self.order_line.filtered(
+                    lambda l: l.is_room_charge or (l.name or '').startswith('Tiền phòng ')
+                )
+                commands = [(2, line.id, 0) for line in room_charge_lines]
+                commands.append((0, 0, line_values))
                 self.order_line = commands
+
+                # Nếu chuyển sang trả trước, bỏ các dòng trừ tiền cọc cũ (nếu có) vì khách sẽ thanh toán toàn bộ ngay
+                if self.payment_timing == 'prepaid':
+                    deduction_lines = self.order_line.filtered(lambda l: l.name and 'Trừ tiền cọc' in l.name)
+                    if deduction_lines:
+                        self.order_line = [(2, line.id, 0) for line in deduction_lines]
 
     @api.onchange('partner_id')
     def _onchange_hotel_partner(self):
-        """Hiển thị cảnh báo ưu đãi nếu khách hàng có hạng thành viên"""
-        if self.is_folio and self.partner_id and self.partner_id.loyalty_tier_id:
-            tier = self.partner_id.loyalty_tier_id
-            message = f"Khách hàng {self.partner_id.name} là thành viên hạng {tier.name}."
-            if tier.discount_percentage > 0:
-                message += f"\n- Được hưởng chiết khấu: {tier.discount_percentage}%."
-            if tier.description:
-                message += f"\n- Ưu đãi khác: {tier.description}"
-            # Trả về một dictionary 'warning' để Odoo tự động bật popup trên giao diện
-            return {'warning': {'title': '🌟 Khách hàng VIP', 'message': message}}
+        """Loyalty removed: no partner-specific warning."""
+        return None
 
     checked_in = fields.Boolean(string='Đã nhận phòng', default=False, copy=False)
 
@@ -230,15 +210,7 @@ class HotelFolio(models.Model):
     def action_confirm(self):
         res = super(HotelFolio, self).action_confirm()
         self._update_room_status()
-
-        # Tạo lịch sử đặt phòng ngay khi xác nhận hóa đơn
-        for rec in self.filtered(lambda r: r.is_folio and r.partner_id):
-            existing = self.env['res.partner.booking.history'].search([('folio_id', '=', rec.id)])
-            if not existing:
-                self.env['res.partner.booking.history'].create({
-                    'partner_id': rec.partner_id.id,
-                    'folio_id': rec.id,
-                })
+        # booking history removed
         return res
 
     def action_cancel(self):
@@ -255,15 +227,7 @@ class HotelFolio(models.Model):
         if rooms_to_update:
             rooms_to_update.write({'status': 'available'})
 
-        # Xóa lịch sử đặt phòng nếu đơn bị hủy để đồng bộ với tổng chi tiêu
-        histories = self.env['res.partner.booking.history'].search([('folio_id', 'in', self.ids)])
-        if histories:
-            histories.unlink()
-
-        # Xóa/Thu hồi điểm loyalty nếu đơn bị hủy sau khi đã được cộng điểm
-        loyalty_points = self.env['hotel.loyalty.point'].search([('folio_id', 'in', self.ids)])
-        if loyalty_points:
-            loyalty_points.unlink()
+        # booking history and loyalty removed
 
         return res
 
@@ -280,6 +244,14 @@ class HotelFolio(models.Model):
                 unpaid = posted_invoices.filtered(lambda m: m.payment_state not in ('paid', 'in_payment'))
                 if not posted_invoices or unpaid:
                     raise UserError('Khách hàng chọn hình thức Thanh toán trước. Vui lòng tạo hóa đơn và thanh toán đầy đủ trước khi Check-in.')
+
+            # Nếu phòng hiện đang trống, chỉ cho phép nhận phòng sớm trong khoảng thời gian hạn chế
+            if rec.room_id.status == 'available' and rec.checkin_date and rec.checkin_date > now:
+                early_threshold = timedelta(hours=3)
+                if now + early_threshold < rec.checkin_date:
+                    raise UserError(
+                        f"Phòng đang trống, chỉ được check-in sớm trong vòng {int(early_threshold.total_seconds() // 3600)} giờ trước giờ nhận phòng."
+                    )
 
             # If the guest arrives earlier than the booked checkin_date, update it
             if rec.checkin_date and rec.checkin_date > now:
@@ -305,8 +277,7 @@ class HotelFolio(models.Model):
             rec.checked_in = False
             rec.room_id.status = 'dirty'
 
-            # Cộng điểm loyalty ngay khi check-out thành công
-            rec._add_loyalty_points()
+            # loyalty removed
 
         return True
 
@@ -316,104 +287,61 @@ class HotelFolio(models.Model):
             rec.room_id.status = 'dirty'
         return res
 
-    @api.depends('folio_service_ids.price_total')
-    def _compute_service_amount(self):
+
+    # loyalty-related computations removed
+
+
+
+    def action_create_combined_invoice(self):
+        """Tạo hoá đơn từ sale.order (tiền phòng + dịch vụ trực tiếp trên order_line).
+
+        Gọi phương thức tạo hoá đơn chuẩn của sale.order.
+        """
         for rec in self:
-            rec.service_amount = sum(s.price_total for s in rec.folio_service_ids)
+            # Gọi phương thức tạo hoá đơn có sẵn trên sale.order nếu tồn tại
+            created = False
+            for meth in ('action_invoice_create', 'action_create_invoice', '_create_invoices', 'action_invoice'):
+                fn = getattr(rec, meth, None)
+                if fn:
+                    try:
+                        fn()
+                        created = True
+                        break
+                    except Exception:
+                        continue
 
-    @api.depends('checkin_date', 'checkout_date', 'partner_id', 'folio_service_ids')
-    def _compute_loyalty_points_earned(self):
-        """Tính toán điểm loyalty sẽ nhận được"""
+            if not created:
+                raise UserError('Hệ thống không tìm thấy phương thức tạo hoá đơn tự động — vui lòng tạo hóa đơn thủ công từ giao diện.')
+
+        return True
+
+    def action_apply_deposit_deduction(self):
+        """Tạo 1 dòng order_line âm để trừ tiền cọc khỏi tổng hóa đơn"""
         for rec in self:
-            if not rec.partner_id or not rec.partner_id.loyalty_id:
-                rec.loyalty_points_earned = 0
-                continue
+            if rec.payment_timing == 'prepaid':
+                raise UserError('Hình thức Thanh toán trước không cần trừ tiền cọc.')
+            if not rec.deposit_paid or rec.deposit_amount <= 0:
+                raise UserError('Không có tiền cọc hợp lệ để trừ.')
 
-            points = 0
-            loyalty = rec.partner_id.loyalty_id
-
-            # Điểm từ số đêm
-            if rec.checkin_date and rec.checkout_date:
-                # Correctly calculate the number of nights by comparing dates only
-                checkin_date_part = rec.checkin_date.date()
-                checkout_date_part = rec.checkout_date.date()
-                diff = checkout_date_part - checkin_date_part
-                nights = diff.days if diff.days > 0 else 1 # Ensure at least 1 day for day-use
-                points += nights * loyalty.points_per_night
-
-            # Điểm từ dịch vụ
-            service_spending = rec.service_amount
-            if service_spending > 0:
-                points += (service_spending / 1000) * loyalty.points_per_spending
-
-            rec.loyalty_points_earned = points
-
-    @api.depends('partner_id', 'amount_total')
-    def _compute_loyalty_discount(self):
-        """Tính toán chiết khấu dựa trên hạng loyalty"""
-        for rec in self:
-            if not rec.partner_id or not rec.partner_id.loyalty_tier_id:
-                rec.loyalty_discount_amount = 0
-                continue
-
-            tier = rec.partner_id.loyalty_tier_id
-            discount_pct = tier.discount_percentage
-            rec.loyalty_discount_amount = rec.amount_total * discount_pct / 100
-
-    def _add_loyalty_points(self):
-        """Thêm điểm loyalty cho khách hàng"""
-        HotelLoyaltyPoint = self.env['hotel.loyalty.point']
-
-        for rec in self:
-            if not rec.partner_id or not rec.partner_id.loyalty_id:
-                continue
-
-            # Tránh cộng đúp điểm nếu hóa đơn này đã được cộng rồi
-            existing_points = HotelLoyaltyPoint.search([('folio_id', '=', rec.id), ('transaction_type', '=', 'earn')])
-            if existing_points:
-                continue
-
-            points = rec.loyalty_points_earned
-            if points > 0:
-                # Tính ngày hết hạn (365 ngày từ hôm nay)
-                expiry_date = fields.Date.today() + timedelta(days=365)
-
-                HotelLoyaltyPoint.create({
-                    'partner_id': rec.partner_id.id,
-                    'folio_id': rec.id,
-                    'transaction_type': 'earn',
-                    'points': points,
-                    'description': f'Tích lũy từ hóa đơn {rec.name}',
-                    'expiry_date': expiry_date
-                })
-
-    def action_add_service(self):
-        """Action để thêm dịch vụ vào hóa đơn"""
-        return {
-            'type': 'ir.actions.act_window',
-            'name': 'Thêm dịch vụ',
-            'res_model': 'hotel.folio.service',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {'default_folio_id': self.id}
-        }
-
-    def action_apply_loyalty_discount(self):
-        """Tạo 1 dòng order_line mang giá trị ÂM để trừ tiền chiết khấu loyalty vào tổng hóa đơn"""
-        for rec in self:
-            if rec.loyalty_discount_amount <= 0:
-                raise UserError('Khách hàng chưa đủ điều kiện nhận chiết khấu.')
-
-            # Xóa các dòng giảm giá loyalty cũ nếu có (để tính lại nếu update)
-            for line in rec.order_line.filtered(lambda l: 'Chiết khấu hạng' in l.name):
+            # Xóa các dòng trừ tiền cọc cũ nếu có
+            for line in rec.order_line.filtered(lambda l: 'Trừ tiền cọc' in (l.name or '')):
                 line.unlink()
 
-            # Thêm dòng mới mang giá trị âm để trừ tiền
+            # Tìm sản phẩm phòng để tạo dòng trừ tiền cọc hợp lệ
+            product = rec.room_id.product_id
+            if not product and rec.room_id.room_type_id:
+                product = rec.room_id.room_type_id.product_id
+            if not product:
+                raise UserError('Phải thiết lập sản phẩm cho phòng trước khi trừ tiền cọc.')
+
             rec.write({
                 'order_line': [(0, 0, {
-                    'name': f"Chiết khấu hạng thành viên ({rec.partner_id.loyalty_tier_id.name})",
+                    'product_id': product.id,
+                    'product_uom': product.uom_id.id,
+                    'name': f"Trừ tiền cọc ({rec.deposit_amount})",
                     'product_uom_qty': 1,
-                    'price_unit': -rec.loyalty_discount_amount, # Số âm
+                    'price_unit': -rec.deposit_amount,
                     'is_room_charge': False,
                 })]
             })
+        return True
