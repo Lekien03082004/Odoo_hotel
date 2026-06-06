@@ -37,11 +37,19 @@ class HotelFolio(models.Model):
     deposit_amount = fields.Float(string='Số tiền cọc')
     deposit_paid = fields.Boolean(string='Đã thanh toán cọc', default=False, copy=False)
 
-
-
+    quick_service_id = fields.Many2one('hotel.service', string='Dịch vụ')
+    quick_service_qty = fields.Integer(string='Số lượng', default=1)
+    quick_service_price = fields.Float(string='Giá', compute='_compute_quick_service_price', readonly=True, store=True)
 
     # loyalty fields removed
-
+    @api.depends('quick_service_id')
+    def _compute_quick_service_price(self):
+        for rec in self:
+            if rec.quick_service_id:
+                rec.quick_service_price = rec.quick_service_id.price  # ← SỬA thành .price
+            else:
+                rec.quick_service_price = 0.0
+                
     hotel_revenue = fields.Monetary(
         string='Doanh thu thực tế',
         compute='_compute_hotel_revenue',
@@ -262,6 +270,7 @@ class HotelFolio(models.Model):
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def action_checkout(self):
+        now = fields.Datetime.now()
         for rec in self.filtered(lambda r: r.is_folio and r.room_id and r.state == 'sale' and r.checked_in):
             # Kiểm tra xem đơn đã được xuất hóa đơn chưa
             if rec.invoice_status == 'to invoice':
@@ -274,9 +283,15 @@ class HotelFolio(models.Model):
             if any(m.payment_state not in ('paid', 'in_payment') for m in posted_invoices):
                 raise UserError('Khách hàng vẫn còn hóa đơn chưa thanh toán. Vui lòng Ghi nhận thanh toán trước khi Check-out.')
 
-            rec.checked_in = False
+            # Cập nhật TẤT CẢ trong một lần write, bao gồm cả state
+            rec.write({
+                'checked_in': False,
+                'checkout_date': now,
+                'state': 'done',  
+            })
             rec.room_id.status = 'dirty'
-
+            
+            rec._create_booking_history()  # Tạo lịch sử đặt phòng khi khách hoàn tất lưu trú
             # loyalty removed
 
         return True
@@ -345,3 +360,65 @@ class HotelFolio(models.Model):
                 })]
             })
         return True
+    
+    # SERVICE
+    @api.onchange('quick_service_id')
+    def _onchange_quick_service(self):
+        """Tự động điền giá khi chọn dịch vụ"""
+        if self.quick_service_id:
+            self.quick_service_price = self.quick_service_id.price
+        else:
+            self.quick_service_price = 0.0
+
+    def add_quick_service(self):
+        """Thêm nhanh dịch vụ vào folio"""
+        self.ensure_one()
+        
+        if not self.quick_service_id:
+            raise UserError('Vui lòng chọn dịch vụ cần thêm.')
+        
+        if self.quick_service_qty <= 0:
+            raise UserError('Số lượng phải lớn hơn 0.')
+        
+        # LẤY GIÁ TRỰC TIẾP TỪ service
+        price = self.quick_service_id.price
+        
+        # Tạo dịch vụ mới
+        self.env['hotel.folio.service'].create({
+            'folio_id': self.id,
+            'service_id': self.quick_service_id.id,
+            'quantity': self.quick_service_qty,
+            'price_unit': price,
+        })
+        
+        # Reset input fields
+        self.write({
+            'quick_service_id': False,
+            'quick_service_qty': 1,
+        })
+        
+        # Hiển thị thông báo và reload
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'reload',
+            
+        }
+    def _create_booking_history(self):
+        """Tạo lịch sử đặt phòng"""
+
+        history_model = self.env['res.partner.booking.history']
+
+        for rec in self:
+            if not rec.partner_id:
+                continue
+
+            existing = history_model.search([
+                ('folio_id', '=', rec.id)
+            ], limit=1)
+
+            if not existing:
+                history_model.create({
+                    'partner_id': rec.partner_id.id,
+                    'folio_id': rec.id,
+                    'notes': 'Tự động tạo khi khách hoàn tất lưu trú'
+                })

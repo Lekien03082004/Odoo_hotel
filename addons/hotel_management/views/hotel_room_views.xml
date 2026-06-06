@@ -108,5 +108,8 @@
 
     <!-- 5. Menu -->
     <menuitem id="menu_hotel_root" name="Khách sạn" sequence="10"/>
-    <menuitem id="menu_hotel_room" name="Phòng" parent="menu_hotel_root" action="action_hotel_room"/>
+    <menuitem id="menu_hotel_room" name="Phòng" parent="menu_hotel_root" action="action_hotel_room"
+    groups="hotel_management.group_hotel_receptionist,hotel_management.group_hotel_manager"
+    
+    />
 </odoo>

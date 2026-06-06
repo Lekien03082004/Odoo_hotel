@@ -14,6 +14,23 @@
                 <field name="deposit_amount" attrs="{'invisible': ['|', ('is_folio', '=', False), ('payment_timing', '!=', 'postpaid')]}"/>
                 <field name="deposit_paid" attrs="{'invisible': ['|', ('is_folio', '=', False), ('payment_timing', '!=', 'postpaid')]}"/>
                 <field name="checked_in" invisible="1"/>
+                <!-- Thêm dịch vụ -->
+                <field name="quick_service_id"
+                    string="Thêm dịch vụ"
+                    attrs="{'invisible': [('is_folio', '=', False)], 'readonly': [('invoice_status', '=', 'paid'), ('state', '=', 'done')]}"
+                    options="{'no_create': False, 'no_open': True}" />
+                <field name="quick_service_qty"
+                    string="SL"
+                    attrs="{'invisible': [('is_folio', '=', False)], 'readonly': [('invoice_status', '=', 'paid'), ('state', '=', 'done')]}" />
+                <field name="quick_service_price"
+                    string="Giá"
+                    attrs="{'invisible': [('is_folio', '=', False)], 'readonly': [('invoice_status', '=', 'paid'), ('state', '=', 'done')]}" />
+                <button name="add_quick_service" type="object"
+                    string="+"
+                    class="btn-primary"
+                    attrs="{'invisible': [('is_folio', '=', False), ('quick_service_id', '=', False)], 'readonly': [('invoice_status', '=', 'paid'), ('state', '=', 'done')]}"
+                    help="Thêm nhanh dịch vụ vào hóa đơn" />
+                <!-- End -->
             </xpath>
             <xpath expr="//header" position="inside">
                 <button name="action_checkin" type="object" string="Check In" class="btn-primary" attrs="{'invisible': [('is_folio', '=', False), ('state', '!=', 'sale'), ('checked_in', '=', True)]}"/>
@@ -137,23 +154,31 @@
         <field name="name">Lịch đặt phòng</field>
         <field name="res_model">sale.order</field>
         <field name="view_mode">calendar</field>
-        <field name="domain">[('is_folio', '=', True), ('state', 'in', ['sale', 'done'])]</field>
+        <field name="domain">
+            [('is_folio', '=', True), ('state', '=', 'sale')]
+        </field>
         <field name="context">{'default_is_folio': True}</field>
     </record>
 
     <menuitem id="menu_hotel_folio"
               name="Lễ tân"
+    groups="hotel_management.group_hotel_receptionist,hotel_management.group_hotel_manager"
+
               parent="menu_hotel_root"
               action="action_hotel_folio"
               sequence="10"/>
 
     <menuitem id="menu_hotel_folio_calendar"
               name="Lịch đặt phòng"
+    groups="hotel_management.group_hotel_receptionist,hotel_management.group_hotel_manager"
+
               parent="menu_hotel_root"
               action="action_hotel_folio_calendar"
               sequence="15"/>
 
     <menuitem id="menu_hotel_revenue_report"
+    groups="hotel_management.group_hotel_accountant"
+
               name="Báo cáo Doanh thu"
               parent="menu_hotel_root"
               action="action_hotel_revenue_report"

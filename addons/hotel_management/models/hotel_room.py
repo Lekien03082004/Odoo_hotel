@@ -3,7 +3,15 @@ from odoo import models, fields, api
 class HotelRoom(models.Model):
     _name = 'hotel.room'
     _description = 'Hotel Room'
-
+    _sql_constraints = [
+            (
+                'unique_room_per_floor',
+                'unique(name, floor)',
+                'Số phòng đã tồn tại trên tầng này!'
+            )
+        ]
+    
+    
     name = fields.Char(string='Số phòng', required=True)
     floor = fields.Integer(string='Tầng')
     price_per_night = fields.Float(string='Giá mỗi đêm', default=0.0)
@@ -113,3 +121,12 @@ class HotelRoom(models.Model):
         # Đảm bảo tạo product không gây loop
         res = super(HotelRoom, self).create(vals)
         return res
+    
+    def name_get(self):
+        result = []
+        for room in self:
+            name = f"{room.name} - Tầng {room.floor}" if room.floor else room.name
+            if room.room_type_id:
+                name += f" ({room.room_type_id.name})"
+            result.append((room.id, name))
+        return result

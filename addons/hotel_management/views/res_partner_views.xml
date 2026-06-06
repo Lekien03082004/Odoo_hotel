@@ -1,17 +1,21 @@
-<odoo/>
+<odoo>
+    <!-- Form view for Partner (thêm tab Lịch sử Khách sạn) -->
+    <record id="view_partner_form_hotel_inherit" model="ir.ui.view">
         <field name="name">res.partner.form.hotel.inherit</field>
         <field name="model">res.partner</field>
-        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="inherit_id" ref="base.view_partner_form" />
         <field name="arch" type="xml">
             <xpath expr="//notebook" position="inside">
                 <page string="Lịch sử Khách sạn">
                     <group>
                         <group string="Phân loại">
-                            <field name="hotel_role"/>
-                            <field name="partner_type"/>
+                            <field name="hotel_role" />
+                            <field name="partner_type" />
                         </group>
                     </group>
-                    <field name="hotel_notes" placeholder="Ghi chú sở thích, dị ứng của khách..."/>
+                    <field name="hotel_notes" placeholder="Ghi chú sở thích, dị ứng của khách..." />
+                    <separator string="Lịch sử Đặt phòng" />
+                    <field name="booking_history_ids" readonly="1" />
                 </page>
             </xpath>
         </field>
@@ -32,8 +36,87 @@
 
     <!-- Menu Item for Hotel Customers -->
     <menuitem id="menu_hotel_customers"
-              name="Khách hàng"
-              parent="menu_hotel_root"
-              action="action_hotel_customers"
-              sequence="25"/>
+    groups="hotel_management.group_hotel_receptionist,hotel_management.group_hotel_manager"
+        name="Khách hàng"
+        parent="menu_hotel_root"
+        action="action_hotel_customers"
+        sequence="25" />
+
+    <!-- Tree view for Booking History -->
+    <record id="view_hotel_booking_history_tree" model="ir.ui.view">
+        <field name="name">hotel.booking.history.tree</field>
+        <field name="model">res.partner.booking.history</field>
+        <field name="arch" type="xml">
+            <tree string="Lịch sử đặt phòng">
+                <field name="partner_id" string="Khách hàng"/>
+                <field name="folio_id" string="Mã đặt phòng"/>
+                <field name="room_id" string="Phòng"/>
+                <field name="checkin_date" string="Nhận phòng" widget="datetime"/>
+                <field name="checkout_date" string="Trả phòng" widget="datetime"/>
+                <field name="amount_total" string="Tổng tiền" widget="monetary" sum="Tổng"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Form view for Booking History -->
+    <record id="view_hotel_booking_history_form" model="ir.ui.view">
+        <field name="name">hotel.booking.history.form</field>
+        <field name="model">res.partner.booking.history</field>
+        <field name="arch" type="xml">
+            <form string="Lịch sử đặt phòng">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id" string="Khách hàng"/>
+                            <field name="folio_id" string="Mã đặt phòng"/>
+                            <field name="room_id" string="Phòng"/>
+                        </group>
+                        <group>
+                            <field name="checkin_date" string="Nhận phòng" widget="datetime"/>
+                            <field name="checkout_date" string="Trả phòng" widget="datetime"/>
+                            <field name="amount_total" string="Tổng tiền" widget="monetary"/>
+                        </group>
+                    </group>
+                    <field name="notes" string="Ghi chú"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search view for Booking History -->
+    <record id="view_hotel_booking_history_search" model="ir.ui.view">
+        <field name="name">hotel.booking.history.search</field>
+        <field name="model">res.partner.booking.history</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm">
+                <field name="partner_id" string="Khách hàng"/>
+                <field name="folio_id" string="Mã đặt phòng"/>
+                <field name="room_id" string="Phòng"/>
+                <filter string="Ngày nhận phòng" name="checkin_date" date="checkin_date"/>
+                <filter string="Ngày trả phòng" name="checkout_date" date="checkout_date"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action for Booking History -->
+    <record id="action_hotel_booking_history" model="ir.actions.act_window">
+        <field name="name">Lịch sử đặt phòng</field>
+        <field name="res_model">res.partner.booking.history</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_hotel_booking_history_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Chưa có lịch sử đặt phòng nào.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item for Booking History (CHO KẾ TOÁN) -->
+    <menuitem id="menu_hotel_booking_history"
+    groups="hotel_management.group_hotel_accountant"
+        name="Lịch sử đặt phòng"
+        parent="menu_hotel_root"
+        action="action_hotel_booking_history"
+        sequence="30" />
+
 </odoo>

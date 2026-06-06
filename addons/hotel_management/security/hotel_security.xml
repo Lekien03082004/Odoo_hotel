@@ -20,5 +20,10 @@
             <field name="implied_ids" eval="[(4, ref('group_hotel_receptionist'))]"/>
             <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
         </record>
+         <!-- 2. Định nghĩa quyền Kế toán -->
+        <record id="group_hotel_accountant" model="res.groups">
+            <field name="name">Kế toán</field>
+            <field name="category_id" ref="module_category_hotel_management" />
+        </record>
     </data>
 </odoo>

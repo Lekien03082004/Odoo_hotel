@@ -42,6 +42,8 @@
 
     <menuitem id="menu_hotel_room_type"
               name="Loại phòng"
+    groups="hotel_management.group_hotel_receptionist,hotel_management.group_hotel_manager"
+
               parent="menu_hotel_root"
               action="action_hotel_room_type"
               sequence="5"/>
